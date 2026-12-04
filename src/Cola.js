@@ -4,13 +4,13 @@ class Cola {
   constructor() {
     this.frente = null;
     this.final = null;
-    this.cantidad = 0;
+    this.cantidad = 0;  
   }
 
   encolar(dato){
     const nuevo = new Nodo(dato);
     if(!this.frente) this.frente = nuevo;
-    else this.frente.siguiente = nuevo;
+    else this.final.siguiente = nuevo;
     this.final = nuevo;
     this.cantidad++ 
   }
@@ -29,7 +29,7 @@ class Cola {
   }
 
   estaVacia() {
-    return this.frente === null;
+    return this.cantidad === 0;
   }
 
   tamanio(){

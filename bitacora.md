@@ -410,3 +410,99 @@ Para N turnos, N desencolados cuestan:
   salir), la lista enlazada con `frente` y `final` es la estructura adecuada,
   porque ambos extremos se manejan en O(1). El arreglo con `shift` solo sirve
   para colas pequeñas.
+
+MINIRETO6 SEMANA2---------------------------------------------------------------------------------
+## Simulación a mano: orden de atención (20 min por atención)
+
+Política: las urgencias se atienden antes que cualquier consulta general.
+Entre urgencias se respeta el orden de llegada, y lo mismo entre generales.
+Hay un solo consultorio y cada atención dura 20 minutos.
+
+### Decisiones paso a paso
+
+| Momento | Urgencias en espera | Generales en espera | Se atiende | Inicio | Fin   |
+|---------|---------------------|---------------------|------------|--------|-------|
+| 8:00    | (vacía)             | Toby                | **Toby**   | 8:00   | 8:20  |
+| 8:20    | Luna                | Max, Simón          | **Luna**   | 8:20   | 8:40  |
+| 8:40    | Kira                | Max, Simón, Nala    | **Kira**   | 8:40   | 9:00  |
+| 9:00    | Rocky               | Max, Simón, Nala    | **Rocky**  | 9:00   | 9:20  |
+| 9:20    | (vacía)             | Max, Simón, Nala    | **Max**    | 9:20   | 9:40  |
+| 9:40    | (vacía)             | Simón, Nala         | **Simón**  | 9:40   | 10:00 |
+| 10:00   | (vacía)             | Nala                | **Nala**   | 10:00  | 10:20 |
+
+### Resultado
+
+| Orden | Mascota | Tipo     | Llegada | Inicio | Espera |
+|-------|---------|----------|---------|--------|--------|
+| 1     | Toby    | General  | 8:00    | 8:00   | 0 min  |
+| 2     | Luna    | Urgencia | 8:10    | 8:20   | 10 min |
+| 3     | Kira    | Urgencia | 8:25    | 8:40   | 15 min |
+| 4     | Rocky   | Urgencia | 9:00    | 9:00   | 0 min  |
+| 5     | Max     | General  | 8:05    | 9:20   | 75 min |
+| 6     | Simón   | General  | 8:20    | 9:40   | 80 min |
+| 7     | Nala    | General  | 8:40    | 10:00  | 80 min |
+
+### Observaciones
+
+- **Toby entra primero aunque sea general**, porque a las 8:00 es el único
+  que ha llegado. La prioridad de las urgencias solo aplica entre quienes
+  ya están esperando.
+- A las 8:20 termina Toby y Simón llega en ese mismo minuto, pero Luna es
+  urgencia, así que pasa antes que Max y Simón.
+- Rocky llega a las 9:00, justo cuando Kira termina. Como es la única urgencia
+  esperando y el consultorio está libre, entra de inmediato (espera 0).
+- Max llegó a las 8:05, antes que Simón y Nala, así que es el primero de los
+  generales cuando se vacían las urgencias.
+- El consultorio no tiene tiempos muertos: atiende de corrido de 8:00 a 10:20
+  (7 atenciones × 20 min = 140 min).
+
+## MINIRETO 6 - PILAS Y COLAS
+
+### Simulación de la recepción
+
+### P2 Cálculo a mano
+
+**Reglas:** el consultorio atiende de a una mascota y cada consulta dura 20 minutos. Cuando queda libre, atiende primero a las urgencias que **ya llegaron** y, si no hay, a las generales que ya llegaron. Quien llega justo a la hora en que se libera el consultorio cuenta como presente.
+
+| Momento | Quién ya llegó y espera | Se atiende | Atención | Espera |
+| --- | --- | --- | --- | --- |
+| 8:00 | Toby | Toby | 8:00 a 8:20 | 0 |
+| 8:20 | Max (8:05), Luna (8:10), Simón (8:20) | **Luna**, porque es urgencia | 8:20 a 8:40 | 8:20 − 8:10 = 10 |
+| 8:40 | Max, Simón, Kira (8:25), Nala (8:40) | **Kira**, porque es urgencia | 8:40 a 9:00 | 8:40 − 8:25 = 15 |
+| 9:00 | Max, Simón, Nala, Rocky (9:00) | **Rocky**, porque es urgencia | 9:00 a 9:20 | 0 |
+| 9:20 | Max, Simón, Nala | Max (llegó primero) | 9:20 a 9:40 | 9:20 − 8:05 = 75 |
+| 9:40 | Simón, Nala | Simón | 9:40 a 10:00 | 9:40 − 8:20 = 80 |
+| 10:00 | Nala | Nala | 10:00 a 10:20 | 10:00 − 8:40 = 80 |
+
+**Orden de atención:** Toby, Luna, Kira, Rocky, Max, Simón, Nala.
+
+Dos momentos clave:
+
+- **8:00:** solo ha llegado Toby, así que es el único que se puede atender.
+- **9:00:** Rocky llega justo cuando se libera el consultorio, y por ser urgencia pasa antes que Max, que lleva 55 minutos esperando.
+
+**Promedios esperados:**
+
+| Tipo | Esperas | Promedio |
+| --- | --- | ---: |
+| Urgencias | 10 + 15 + 0 = 25, entre 3 | **8,33 min** |
+| Generales | 0 + 75 + 80 + 80 = 235, entre 4 | **58,75 min** |
+
+### P6 Comparación con el programa
+
+| Mascota | Atención (a mano) | Atención (programa) | Espera (a mano) | Espera (programa) | ¿Coincide? |
+| --- | --- | --- | ---: | ---: | :---: |
+| Toby | 8:00 | 8:00 | 0 | 0 | Sí |
+| Luna | 8:20 | 8:20 | 10 | 10 | Sí |
+| Kira | 8:40 | 8:40 | 15 | 15 | Sí |
+| Rocky | 9:00 | 9:00 | 0 | 0 | Sí |
+| Max | 9:20 | 9:20 | 75 | 75 | Sí |
+| Simón | 9:40 | 9:40 | 80 | 80 | Sí |
+| Nala | 10:00 | 10:00 | 80 | 80 | Sí |
+
+| Promedio | A mano | Programa | ¿Coincide? |
+| --- | ---: | ---: | :---: |
+| Urgencias | 8,33 min | 8,33 min | Sí |
+| Generales | 58,75 min | 58,75 min | Sí |
+
+**Conclusión:** el programa y el cálculo manual coinciden en el orden, las horas de atención, las esperas y los dos promedios. No hubo diferencias en los resultados que documentar.
