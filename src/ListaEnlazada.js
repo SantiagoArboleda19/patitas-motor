@@ -1,31 +1,31 @@
-const { Nodo } = require('./Nodo')
+const { Nodo } = require("./Nodo");
 
 class ListaEnlazada {
-    constructor(){
+    constructor() {
         this.cabeza = null;
         this.cola = null;
         this.tamanio = 0;
     }
 
-    agregarAlFinal(dato){
+    agregarAlFinal(dato) {
         const nuevo = new Nodo(dato);
         if (!this.cabeza) this.cabeza = nuevo;
         else this.cola.siguiente = nuevo;
         this.cola = nuevo;
-        this.tamanio++
+        this.tamanio++;
     }
 
-    agregarAlInicio(dato){
+    agregarAlInicio(dato) {
         const nuevo = new Nodo(dato);
         nuevo.siguiente = this.cabeza;
         this.cabeza = nuevo;
-        if(!this.cola) this.cola = nuevo;
-        this.tamanio++
+        if (!this.cola) this.cola = nuevo;
+        this.tamanio++;
     }
 
     recorrer(callback) {
         let actual = this.cabeza;
-        while(actual){
+        while (actual) {
             callback(actual.dato);
             actual = actual.siguiente;
         }
@@ -34,73 +34,70 @@ class ListaEnlazada {
     aArreglo() {
         let arreglo = [];
         let actual = this.cabeza;
-        while(actual) {
+        while (actual) {
             arreglo.push(actual.dato);
-            actual = actual.siguiente; 
+            actual = actual.siguiente;
         }
         return arreglo;
     }
 
     estaVacia() {
-        return this.cabeza === null
+        return this.cabeza === null;
     }
 
     obtenerTamanio() {
         return this.tamanio;
     }
 
-    /*Agrega al reporte la última vacunación de cada mascota (o “sin registro”) usando buscar.*/
-
     buscar(condicion) {
         let actual = this.cabeza;
-        while(actual) {
-            if(condicion(actual.dato)) return actual.dato
-            else actual = actual.siguiente
+        while (actual) {
+            if (condicion(actual.dato)) return actual.dato;
+            else actual = actual.siguiente;
         }
-        return null
+        return null;
     }
 
-    insertarDespuesDe(condicion, dato){
-        if(this.estaVacia) return null;
-        const nuevo = new Nodo(dato);
+    insertarDespuesDe(condicion, dato) {
         let actual = this.cabeza;
-        while(actual){
-            if(condicion(actual.dato)){
-            nuevo.siguiente = actual.siguiente;
-            actual.siguiente = nuevo;
-            if(this.cola == actual) this.cola = nuevo;
-            this.tamanio++
-            return true
-            } else actual = actual.siguiente;
+        while (actual) {
+            if (condicion(actual.dato)) {
+                const nuevo = new Nodo(dato);
+                nuevo.siguiente = actual.siguiente;
+                actual.siguiente = nuevo;
+                if (this.cola == actual) this.cola = nuevo;
+                this.tamanio++;
+                return true;
+            }
+            actual = actual.siguiente;
         }
         return false;
     }
 
-    eliminar(condicion){
-        let actual = this.cabeza;
-        if(!actual) return null
+    eliminar(condicion) {
+        if (!this.cabeza) return null;
 
-        if(condicion(actual.dato)){
-            const dato = actual.dato;
-            actual = actual.siguiente;
-            if(!actual) this.cola = null
-            this.tamanio--
-            return dato
-        }
-
-        while(actual.siguiente){
-            if(condicion(actual.siguiente.dato)){
-            const dato = actual.siguiente.dato;
-            actual.siguiente = actual.siguiente.siguiente;
-            if(!actual.siguiente) this.cola = actual
-            this.tamanio--
+        if (condicion(this.cabeza.dato)) {
+            const dato = this.cabeza.dato;
+            this.cabeza = this.cabeza.siguiente;
+            if (!this.cabeza) this.cola = null;
+            this.tamanio--;
             return dato;
+        }
+        
+        let actual = this.cabeza;
+        while (actual.siguiente) {
+            if (condicion(actual.siguiente.dato)) {
+                const dato = actual.siguiente.dato;
+                actual.siguiente = actual.siguiente.siguiente;
+                if (!actual.siguiente) this.cola = actual;
+                this.tamanio--;
+                return dato;
             }
             actual = actual.siguiente;
         }
-        return null;
+            return null;
     }
-    
 }
 
-module.exports = { ListaEnlazada }
+module.exports = { ListaEnlazada };

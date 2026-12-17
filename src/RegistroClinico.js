@@ -13,4 +13,4 @@ class RegistroClinico {
     }
 }
 
-module.exports = { RegistroClinico } 
+module.exports = { RegistroClinico }    

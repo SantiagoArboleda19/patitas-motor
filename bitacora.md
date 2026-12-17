@@ -1,6 +1,6 @@
 # Bitácora
-MINIRETO1 SEMANA2-----------------------------------------------------------
-## Diagrama de nodos y flechas
+
+## MINIRETO1 - Diagrama de nodos y flechas
 
 Los tres nodos de Lola, enlazados en orden cronológico:
 
@@ -265,7 +265,7 @@ El problema es que en una lista simplemente enlazada cada nodo solo tiene
 una flecha hacia adelante (`siguiente`). Desde la cola no se puede
 retroceder, no hay forma de preguntarle "¿quién está antes de ti?".
 
-```
+```text
 cabeza → [A] → [B] → [C | null]
                         ↑ cola      (C no sabe que B lo apunta)
 ```
@@ -284,8 +284,7 @@ Nota: en una lista **doblemente enlazada** (cada nodo con `anterior` y
 `siguiente`), eliminar la cola sí sería O(1), porque `cola.anterior`
 da el nodo previo directamente.
 
-MINIRETO4 SEMANA2--------------------------------------------------------------------------
-## ListaEnlazada vs. arreglo
+## MINIRETO4 - ListaEnlazada vs. arreglo
 
 n = cantidad de elementos. Se asume que la lista tiene `cabeza` y `cola`.
 
@@ -308,8 +307,7 @@ debe crecer y copiarse, pero en promedio el costo por operación sigue siendo co
   se calcula directamente.
 - Buscar cuesta lo mismo en ambos: O(n).
 
-MINIRETO5 SEMANA2-------------------------------------------------------------------------------
-## Cola: estado después de encolar y desencolar
+## MINIRETO5 - Cola: estado después de encolar y desencolar
 
 `frente` apunta al próximo en salir y `final` al último que entró.
 Cada nodo apunta (`siguiente`) al que entró después de él.
@@ -411,8 +409,7 @@ Para N turnos, N desencolados cuestan:
   porque ambos extremos se manejan en O(1). El arreglo con `shift` solo sirve
   para colas pequeñas.
 
-MINIRETO6 SEMANA2---------------------------------------------------------------------------------
-## Simulación a mano: orden de atención (20 min por atención)
+## MINIRETO6 - Simulación a mano: orden de atención (20 min por atención)
 
 Política: las urgencias se atienden antes que cualquier consulta general.
 Entre urgencias se respeta el orden de llegada, y lo mismo entre generales.
@@ -506,3 +503,40 @@ Dos momentos clave:
 | Generales | 58,75 min | 58,75 min | Sí |
 
 **Conclusión:** el programa y el cálculo manual coinciden en el orden, las horas de atención, las esperas y los dos promedios. No hubo diferencias en los resultados que documentar.
+
+## MINIRETO 7 - DESHACER Y REHACER: LA PILA
+
+### Traza de la secuencia de prueba
+
+**A**, **B** y **C** son tres atenciones de Lola: A = Vacunación anual, B = Control de peso y C = Limpieza dental. Las pilas se muestran con el **tope a la izquierda**.
+
+| Paso | Acción | Pila de deshacer | Pila de rehacer | Historial de Lola |
+| ---: | --- | --- | --- | --- |
+| 1 | agregar A | `[agregar A]` | `[]` | A |
+| 2 | agregar B | `[agregar B, agregar A]` | `[]` | A, B |
+| 3 | eliminar A | `[eliminar A, agregar B, agregar A]` | `[]` | B |
+| 4 | deshacer | `[agregar B, agregar A]` | `[eliminar A]` | A, B |
+| 5 | deshacer | `[agregar A]` | `[agregar B, eliminar A]` | A |
+| 6 | rehacer | `[agregar B, agregar A]` | `[eliminar A]` | A, B |
+| 7 | agregar C | `[agregar C, agregar B, agregar A]` | `[]` | A, B, C |
+| 8 | rehacer | `[agregar C, agregar B, agregar A]` | `[]` | A, B, C |
+
+### Verificación paso a paso
+
+- **Pasos 1 a 3:** cada acción nueva se apila en deshacer, y la pila de rehacer sigue vacía.
+- **Paso 4:** deshacer `eliminar A` saca la acción del tope y la pasa a rehacer. A vuelve **a su posición original** (la primera), y no al final.
+- **Paso 5:** deshacer `agregar B` borra B del historial, y la acción queda en rehacer encima de la anterior.
+- **Paso 6:** rehacer `agregar B` vuelve a poner B y la regresa a la pila de deshacer. El estado es igual al del paso 2.
+- **Paso 7:** agregar C es una acción nueva, así que **vacía la pila de rehacer**. Se pierde `eliminar A`, que ya no se puede rehacer.
+- **Paso 8:** rehacer con la pila vacía no hace nada. Devuelve `false`, el historial queda igual y no hay errores.
+
+También se probó que `deshacer()` y `rehacer()` con ambas pilas vacías devuelven `false` sin error.
+
+### Cómo se revierte cada acción
+
+| Acción | Para deshacerla | Para rehacerla |
+| --- | --- | --- |
+| `agregar` | Eliminar esa atención del historial | Agregarla de nuevo al final |
+| `eliminar` | Volver a ponerla después de la atención que tenía antes (o al inicio si era la primera) | Eliminarla de nuevo |
+
+Por eso la acción de `eliminar` guarda la atención borrada y la que estaba antes que ella.

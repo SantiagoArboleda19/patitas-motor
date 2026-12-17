@@ -11,7 +11,10 @@ const atenciones = [
   { mascota: "Mía",  fecha: "25/02", motivo: "Control posquirúrgico", veterinario: "Dra. Ríos", costo: 0 },
 ];
 
-const registro = new RegistroClinico()
+
+
+/**
+ * const registro = new RegistroClinico()
 for (const a of atenciones) {
     registro.registrarAtencion(a.mascota, a);
 }
@@ -20,9 +23,12 @@ for (const [animal, historial] of registro.historiales) {
     console.log("===== "+ animal +" =====")
 
     let total = 0;
-    historial.recorre(a => {
-        console.log(a.fecha + " - " + a.motivo + " (" + a.veterinario + ") $" + a.costo);
-        total += historial.costo
+    historial.recorrer(a => {
+        console.log(a.fecha + " - " + 
+            a.motivo + " (" + a.veterinario + ") $" 
+            + a.costo);
+        total += a.costo
+        
     })
 
     console.log("Atenciones:", historial.tamanio);
@@ -30,3 +36,6 @@ for (const [animal, historial] of registro.historiales) {
 
     
 }
+ */
+
+module.exports = { atenciones };
