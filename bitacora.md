@@ -631,3 +631,55 @@ El programa imprime `Atenciones registradas: 7 de 7`.
 ### Casos borde: llamar al siguiente con la sala vacía
 
 `Recepcion.llamarSiguiente()` comprueba primero `estaVacia()`. Si no hay nadie esperando, muestra el mensaje `No hay mascotas esperando en la sala.` y devuelve `null`, sin lanzar errores. La simulación lo prueba al final de la mañana, cuando las dos colas ya están vacías.
+
+## MINIRETO 9 - El catálogo de servicios: recursión
+
+El catálogo es un árbol: cada categoría tiene `nombre`, una lista de `servicios` y una lista de `subcategorias` con **la misma forma**. Como no se sabe cuántos niveles hay, las tres funciones se resuelven con recursión: cada una se aplica a la categoría y se vuelve a aplicar a cada subcategoría.
+
+### Diseño de cada función
+
+| Función | Caso base | Reducción (llamada recursiva) | Combinación |
+| --- | --- | --- | --- |
+| `contarServicios(categoria)` | Una categoría sin subcategorías: devuelve solo `servicios.length`. Es **implícito**: el `for...of` sobre una lista vacía no hace ninguna llamada. | Se llama a sí misma con cada subcategoría. | Suma los servicios propios más lo que devuelve cada subcategoría. |
+| `listarCatalogo(categoria, nivel)` | Una categoría sin subcategorías: imprime su nombre y sus servicios y termina. También implícito. | Se llama a sí misma con cada subcategoría y `nivel + 1`. | No devuelve nada: imprime el nombre, los servicios (un nivel más adentro) y luego lo que imprime cada subcategoría. La sangría es `" ".repeat(nivel * 2)`. |
+| `profundidad(categoria)` | Una categoría sin subcategorías: devuelve 1. Implícito. | Se llama a sí misma con cada subcategoría. | `1 +` la mayor de las profundidades de sus subcategorías (se guarda el máximo en una variable). |
+
+Ninguna usa ciclos anidados de profundidad fija: el único ciclo es el `for...of` sobre las subcategorías, y la recursión se encarga de bajar de nivel.
+
+### Resultados esperados con el catálogo original
+
+| Llamada | Resultado | Cómo sale |
+| --- | --- | --- |
+| `contarServicios(catalogo)` | 9 | Consultas 2 + Especializada 2 + Esterilización 2 + Limpieza dental 1 + Vacunas 2 |
+| `contarServicios(Cirugías)` | 3 | Esterilización 2 + Limpieza dental 1 |
+| `profundidad(catalogo)` | 3 | Patitas, Consultas y Especializada |
+
+### Subcategoría nueva: Oftalmología dentro de Especializada
+
+Se agrega `Oftalmología` (con el servicio `Consulta oftalmológica`, $120.000) como subcategoría de `Especializada`, sin cambiar el código de las funciones:
+
+| Llamada | Antes | Después | Por qué |
+| --- | --- | --- | --- |
+| `contarServicios(catalogo)` | 9 | 10 | Hay un servicio más. |
+| `profundidad(catalogo)` | 3 | 4 | Oftalmología queda un nivel por debajo de Especializada. |
+| `listarCatalogo(catalogo)` | sin Oftalmología | con Oftalmología, con la sangría de nivel 4 | Recorre lo que haya en `subcategorias`. |
+
+Las funciones se actualizan solas porque recorren la estructura y no suponen cuántos niveles hay.
+
+### Traza de la pila de llamadas: `contarServicios(Cirugías)`
+
+Cirugías no tiene servicios propios y tiene dos subcategorías: Esterilización (2 servicios) y Limpieza dental (1 servicio). La pila se muestra con la llamada más reciente a la derecha.
+
+| Paso | Pila de llamadas | Qué ocurre | `total` en Cirugías |
+| ---: | --- | --- | ---: |
+| 1 | `[Cirugías]` | `total = 0` (sin servicios propios). Empieza el `for...of` con Esterilización. | 0 |
+| 2 | `[Cirugías, Esterilización]` | `total = 2`. No tiene subcategorías: el `for...of` no hace nada. **Devuelve 2.** | 0 |
+| 3 | `[Cirugías]` | Recibe 2 y lo suma. | 2 |
+| 4 | `[Cirugías, Limpieza dental]` | `total = 1`. Sin subcategorías. **Devuelve 1.** | 2 |
+| 5 | `[Cirugías]` | Recibe 1 y lo suma. Ya no quedan subcategorías. **Devuelve 3.** | 3 |
+
+La pila crece cuando se llama a una subcategoría y se achica cuando esta devuelve su resultado. Es el mismo comportamiento LIFO de la `Pila` del MiniReto 7: la última llamada abierta es la primera en cerrarse.
+
+### Cómo ejecutarlo
+
+`node src/catalogo.js` muestra el catálogo original, los resultados (9 servicios, profundidad 3, 3 servicios en Cirugías), agrega Oftalmología y vuelve a mostrarlo (10 servicios, profundidad 4). Si otro archivo importa `src/catalogo.js`, no imprime nada: esa demostración solo corre con `require.main === module`.
