@@ -12,8 +12,12 @@ class Recepcion {
     }
 
     llamarSiguiente(){
-        if(this.urgencias.tamanio() > 0) return this.urgencias.desencolar()
-        return this.generales.desencolar()
+        if (this.estaVacia()) {
+            console.log("No hay mascotas esperando en la sala.");
+            return null;
+        }
+        if (this.urgencias.tamanio() > 0) return this.urgencias.desencolar();
+        return this.generales.desencolar();
     }
 
     estaVacia(){

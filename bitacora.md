@@ -573,3 +573,61 @@ El arreglo habría servido igual (con `push` y `pop`, nunca `shift` ni `unshift`
 | `vaciar()`     | O(1)        | Pone `tope = null` y `cantidad = 0`; el resto lo libera JavaScript.    |
 
 Ninguna operación tiene ciclos ni recorre nodos, por eso todas son O(1), sin importar cuántas acciones haya en la pila.
+
+## MINIRETO 8 - Patitas v0.2: la recepción completa
+
+### Tabla de estructuras del motor
+
+n = cantidad de elementos de la estructura.
+
+| Estructura        | Principio | Uso en Patitas | Operaciones principales y complejidad |
+|-------------------|-----------|----------------|---------------------------------------|
+| `Nodo`            | Secuencial (pieza base) | Guarda una atención (`dato`) y apunta al siguiente. Lo reutilizan la lista, la cola y la pila. | Crear un nodo: O(1). |
+| `ListaEnlazada`   | Secuencial | Historial de atenciones de una mascota, en orden cronológico. | `agregarAlFinal` y `agregarAlInicio`: O(1). `buscar`, `insertarDespuesDe` y `eliminar` (intermedio o cola): O(n). `eliminar` de la cabeza: O(1). `recorrer` y `aArreglo`: O(n). `estaVacia` y `obtenerTamanio`: O(1). |
+| `RegistroClinico` | Secuencial, indexada por nombre (`Map`) | Un historial (`ListaEnlazada`) por mascota. | `registrarAtencion`: O(1) (buscar la clave en el `Map` y agregar al final). |
+| `Cola`            | FIFO (el primero en entrar es el primero en salir) | Sala de espera: quien llega primero se atiende primero. | `encolar`, `desencolar`, `verFrente`, `estaVacia` y `tamanio`: O(1). |
+| `Pila`            | LIFO (el último en entrar es el primero en salir) | Acciones del recepcionista para deshacer y rehacer. | `apilar`, `desapilar`, `verTope`, `estaVacia`, `tamanio` y `vaciar`: O(1). |
+| `Recepcion`       | Dos `Cola` con prioridad | Cola de `urgencias` y cola de `generales`; las urgencias se atienden primero. | `registrarLlegada` y `llamarSiguiente`: O(1). |
+| `Editor`          | Dos `Pila` sobre `RegistroClinico` | Registrar y eliminar atenciones con deshacer y rehacer. | `agregar`: O(1). `eliminar`: O(n) (hay que buscar la atención). `deshacer` y `rehacer`: O(n) en el peor caso, porque revertir busca el nodo en la lista; mover la acción entre las pilas es O(1). |
+
+### Simulación completa de la mañana del sábado
+
+La simulación (`src/simulacion.js`) integra todo el motor: `Recepcion` (dos colas) decide a quién atender, `Editor` registra cada atención en el historial de la mascota y la pila de deshacer permite corregir un error.
+
+El orden de atención, las horas y las esperas son los del cálculo manual del MiniReto 6 (Toby, Luna, Kira, Rocky, Max, Simón, Nala; promedios 8,33 min en urgencias y 58,75 min en generales). Lo nuevo es el registro en el historial y la corrección del error.
+
+### Error simulado y corrección con deshacer
+
+A las 8:20 se atiende a **Luna** (urgencia). La recepcionista se equivoca y la registra en el historial de **Max**. Las pilas se muestran con el tope a la izquierda.
+
+| Paso | Qué ocurre | Pila de deshacer | Pila de rehacer | Historial de Max | Historial de Luna |
+| ---: | --- | --- | --- | --- | --- |
+| 0 | Antes del error (solo Toby registrado a las 8:00) | `[agregar Toby]` | `[]` | no existe | no existe |
+| 1 | Error: se registra la atención de Luna en Max | `[agregar Luna en Max, agregar Toby]` | `[]` | Luna (8:20) | no existe |
+| 2 | Detección: `buscar` halla en el historial de Max una atención cuya mascota no es Max | igual | igual | Luna (8:20) | no existe |
+| 3 | `deshacer()` | `[agregar Toby]` | `[agregar Luna en Max]` | vacío | no existe |
+| 4 | Se registra la atención correcta en Luna | `[agregar Luna, agregar Toby]` | `[]` | vacío | Luna (8:20) |
+
+- **Paso 3:** deshacer saca la acción del tope de la pila de deshacer, la revierte (elimina esa atención del historial de Max) y la pasa a la pila de rehacer.
+- **Paso 4:** registrar algo nuevo es una acción nueva, así que vacía la pila de rehacer. El error ya no se puede rehacer.
+- **Max** recibe su propia atención recién a las 9:20. Su historial existía vacío desde el error, por eso aparece antes que Luna en el reporte final.
+
+### Resultado final: historial actualizado
+
+Cada una de las 7 mascotas queda con exactamente una atención en su propio historial:
+
+| Mascota | Atención registrada | Tipo |
+| --- | --- | --- |
+| Toby | 8:00 - Control de vacunas | General |
+| Max | 9:20 - Revisión de piel | General |
+| Luna | 8:20 - Intoxicación | Urgencia |
+| Kira | 8:40 - Herida en pata | Urgencia |
+| Rocky | 9:00 - Dificultad para respirar | Urgencia |
+| Simón | 9:40 - Corte de uñas | General |
+| Nala | 10:00 - Desparasitación | General |
+
+El programa imprime `Atenciones registradas: 7 de 7`.
+
+### Casos borde: llamar al siguiente con la sala vacía
+
+`Recepcion.llamarSiguiente()` comprueba primero `estaVacia()`. Si no hay nadie esperando, muestra el mensaje `No hay mascotas esperando en la sala.` y devuelve `null`, sin lanzar errores. La simulación lo prueba al final de la mañana, cuando las dos colas ya están vacías.

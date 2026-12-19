@@ -65,10 +65,23 @@ const aHora = (min) => {
 };
 
 const DURACION = 20;
-const recepcion = new Recepcion();
-const editor = new Editor();
+
+// Error que se simula: la recepcionista registra a Luna en el historial de Max
+const ERROR_SIMULADO = { mascota: "Luna", registradaEn: "Max" };
+
+// Registra una atención en el historial de una mascota a través del Editor
+function registrarEnHistorial(editor, destino, turno, horaAtencion) {
+  editor.agregar(destino, {
+    mascota: turno.mascota,
+    fecha: horaAtencion,
+    motivo: turno.motivo,
+    tipo: turno.tipo,
+  });
+}
 
 function simulacionRecepcion(llegadas) {
+  const recepcion = new Recepcion();
+  const editor = new Editor();
   let reloj = aMinutos(llegadas[0].horaLlegada);
   let siguienteLlegada = 0;
   const atendidos = [];
@@ -85,29 +98,45 @@ function simulacionRecepcion(llegadas) {
 
     if (!recepcion.estaVacia()) {
       const mascota = recepcion.llamarSiguiente();
+      const horaAtencion = aHora(reloj);
       const espera = reloj - aMinutos(mascota.horaLlegada);
       esperas[mascota.tipo].push(espera);
       atendidos.push({
         mascota: mascota.mascota,
         horaLlegada: mascota.horaLlegada,
-        horaAtencion: aHora(reloj),
+        horaAtencion: horaAtencion,
         tiempoEspera: espera + " minutos",
       });
+      reloj += DURACION; // la atención termina y se registra en el historial
 
-      editor.agregar(mascota.mascota, {
-        mascota: mascota.mascota,
-        fecha: aHora(reloj),
-        motivo: mascota.motivo,
-        veterinario: "Dra. Ríos", 
-        costo: 0,
-      });
-      reloj += DURACION;
+      if (mascota.mascota === ERROR_SIMULADO.mascota) {
+        // 1) Error: se registra en la mascota equivocada
+        registrarEnHistorial(editor, ERROR_SIMULADO.registradaEn, mascota, horaAtencion);
+
+        // 2) Detección: en ese historial hay una atención de otra mascota
+        const intruso = editor.registro.historiales
+          .get(ERROR_SIMULADO.registradaEn)
+          .buscar((a) => a.mascota !== ERROR_SIMULADO.registradaEn);
+        if (intruso) {
+          console.log(
+            "Error detectado: la atención de " + intruso.mascota +
+            " quedó en el historial de " + ERROR_SIMULADO.registradaEn + ". Se deshace.",
+          );
+          // 3) Corrección con deshacer y registro correcto
+          editor.deshacer();
+          registrarEnHistorial(editor, mascota.mascota, mascota, horaAtencion);
+          console.log("Corregido: ahora está en el historial de " + mascota.mascota + ".\n");
+        }
+      } else {
+        registrarEnHistorial(editor, mascota.mascota, mascota, horaAtencion);
+      }
     } else reloj++;
   }
 
   const promedio = (lista) =>
     lista.length ? lista.reduce((a, b) => a + b, 0) / lista.length : 0;
 
+  console.log("===== Reporte de atención =====");
   console.table(atendidos);
   console.log(
     "Promedio urgencias:",
@@ -119,6 +148,22 @@ function simulacionRecepcion(llegadas) {
     promedio(esperas.General).toFixed(2),
     "min",
   );
+
+  console.log("\n===== Historial actualizado =====");
+  let totalRegistradas = 0;
+  for (const [nombre, historial] of editor.registro.historiales) {
+    console.log("== " + nombre + " ==");
+    historial.recorrer((a) => {
+      console.log("  " + a.fecha + " - " + a.motivo + " (" + a.tipo + ")");
+    });
+    totalRegistradas += historial.tamanio;
+  }
+  console.log("Atenciones registradas:", totalRegistradas, "de", llegadas.length);
+
+  // Validación de seguridad: la sala quedó vacía y se intenta llamar al siguiente
+  console.log("\nLlamar al siguiente con la sala vacía:");
+  recepcion.llamarSiguiente();
+
   return atendidos;
 }
 
