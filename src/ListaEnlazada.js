@@ -98,6 +98,47 @@ class ListaEnlazada {
         }
             return null;
     }
+
+     // ---------- Versiones recursivas (MiniReto 11) ----------
+
+    tamanioRecursivo() {
+        return this.tamanioDesde(this.cabeza);
+    }
+
+    tamanioDesde(nodo) {
+        if (nodo === null) return 0;                      // caso base: lista terminada
+        return 1 + this.tamanioDesde(nodo.siguiente);     // este nodo + el resto
+    }
+
+    costoTotalRecursivo() {
+        return this.costoDesde(this.cabeza);
+    }
+
+    costoDesde(nodo) {
+        if (nodo === null) return 0;                      // caso base
+        return nodo.dato.costo + this.costoDesde(nodo.siguiente);
+    }
+
+    buscarRecursivo(condicion) {
+        return this.buscarDesde(this.cabeza, condicion);
+    }
+
+    buscarDesde(nodo, condicion) {
+        if (nodo === null) return null;                   // caso base: no estaba
+        if (condicion(nodo.dato)) return nodo.dato;       // retorno temprano: lo encontró
+        return this.buscarDesde(nodo.siguiente, condicion);
+    }
+
+    imprimirAlReves() {
+        this.imprimirDesde(this.cabeza);
+    }
+
+    imprimirDesde(nodo) {
+        if (nodo === null) return;                        // caso base
+        this.imprimirDesde(nodo.siguiente);               // primero baja hasta el último nodo...
+        const a = nodo.dato;                              // ...y al volver imprime: del último al primero
+        console.log(a.fecha + " - " + a.motivo + " (" + a.veterinario + ") $" + a.costo);
+    }
 }
 
 module.exports = { ListaEnlazada };
