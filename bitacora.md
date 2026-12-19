@@ -683,3 +683,63 @@ La pila crece cuando se llama a una subcategoría y se achica cuando esta devuel
 ### Cómo ejecutarlo
 
 `node src/catalogo.js` muestra el catálogo original, los resultados (9 servicios, profundidad 3, 3 servicios en Cirugías), agrega Oftalmología y vuelve a mostrarlo (10 servicios, profundidad 4). Si otro archivo importa `src/catalogo.js`, no imprime nada: esa demostración solo corre con `require.main === module`.
+
+## MINIRETO 10 - Buscar en profundidad: rutas y paquetes
+
+Las cuatro funciones nuevas viven en `src/catalogo.js` y recorren el mismo árbol del MiniReto 9.
+
+### Diseño de cada función
+
+| Función | Qué devuelve | Caso base | Reducción | Combinación |
+| --- | --- | --- | --- | --- |
+| `buscarServicio(categoria, nombre)` | El servicio o `null` | Si el servicio está entre los `servicios` de la categoría, lo devuelve. Si no hay subcategorías, termina en `null`. | Se llama con cada subcategoría. | **Retorno temprano:** apenas una subcategoría devuelve algo distinto de `null`, la función lo devuelve y no sigue recorriendo. |
+| `rutaDeServicio(categoria, nombre)` | Arreglo con la ruta o `null` | Si el servicio está en esta categoría, devuelve `[categoria.nombre, servicio.nombre]`. | Se llama con cada subcategoría. | Si la subcategoría encontró una ruta, antepone el nombre de esta categoría: `[categoria.nombre, ...ruta]`. Si ninguna la encuentra, `null`. |
+| `sumaServicios(categoria)` (auxiliar) | Suma de precios, sin descuento | Sin subcategorías: suma solo sus servicios. | Se llama con cada subcategoría. | Suma los precios propios más lo que devuelve cada subcategoría. |
+| `precioPaquete(categoria)` (principal) | Precio con 10 % de descuento | No es recursiva. | Llama **una vez** a `sumaServicios`. | Aplica el descuento **una sola vez**, al final, sobre el total. |
+| `serviciosEnRango(categoria, min, max)` | Arreglo de servicios con precio entre `min` y `max` (ambos incluidos) | Sin subcategorías: devuelve solo sus servicios que están en el rango. | Se llama con cada subcategoría. | Junta los servicios propios con los arreglos que devuelve cada subcategoría. |
+
+La separación entre `sumaServicios` (recursiva, auxiliar) y `precioPaquete` (principal) es la que evita el error del descuento repetido. Los casos borde (servicio inexistente y categoría vacía) quedan resueltos por el caso base: la búsqueda devuelve `null` y el paquete de una categoría vacía vale 0.
+
+### Resultados con el catálogo original
+
+| Llamada | Resultado |
+| --- | --- |
+| `rutaDeServicio(catalogo, "Gata")` | `["Patitas", "Cirugías", "Esterilización", "Gata"]` |
+| `rutaDeServicio(catalogo, "Peluquería")` | `null` |
+| `precioPaquete(Cirugías)` | **702.000** (780.000 con 10 % de descuento) |
+| `serviciosEnRango(catalogo, 80000, 150000)` | 5 servicios: Consulta a domicilio (90.000), Triple felina (85.000), Dermatología (110.000), Cardiología (130.000) y Con anestesia (150.000) |
+
+`serviciosEnRango` incluye los extremos: Con anestesia vale exactamente 150.000 y entra. Con límites exclusivos daría 4.
+
+### El error más común: aplicar el descuento en cada llamada recursiva
+
+Versión **incorrecta**: cada llamada suma lo suyo y multiplica por 0,9 antes de devolver.
+
+```js
+function precioPaqueteIncorrecto(categoria) {
+  let total = 0;
+  for (const servicio of categoria.servicios) total += servicio.precio;
+  for (const sub of categoria.subcategorias) total += precioPaqueteIncorrecto(sub);
+  return total * 0.9;   // el descuento se aplica en CADA llamada
+}
+```
+
+Con "Cirugías" (Esterilización: 280.000 + 350.000 y Limpieza dental: 150.000):
+
+| Llamada | Suma recibida | Resultado devuelto (con 10 %) |
+| --- | ---: | ---: |
+| `Esterilización` | 280.000 + 350.000 = 630.000 | 630.000 × 0,9 = **567.000** |
+| `Limpieza dental` | 150.000 | 150.000 × 0,9 = **135.000** |
+| `Cirugías` | 0 + 567.000 + 135.000 = 702.000 | 702.000 × 0,9 = **631.800** |
+
+- **Resultado incorrecto:** 631.800.
+- **Resultado correcto:** 702.000 (780.000 × 0,9).
+- **Diferencia:** 70.200 menos, es decir, un 10 % más de descuento.
+
+**Por qué es incorrecto:** en la llamada de Cirugías, los 567.000 y los 135.000 que recibe **ya traen el descuento**, y después se descuenta el total otra vez. Cada servicio acaba con el 10 % aplicado una vez por cada categoría que lo contiene (los de Esterilización y los de Limpieza dental, dos veces cada uno; el 10 % compuesto). Mientras más niveles tenga el catálogo, más se repite. Con un paquete de tres niveles, un servicio recibiría 1 − 0,9³ = 27,1 % de descuento en vez de 10 %.
+
+**Cómo se corrige:** separar la suma de los descuentos. La función recursiva auxiliar (`sumaServicios`) solo suma; el descuento se aplica una vez en `precioPaquete`, que no es recursiva.
+
+### Pruebas
+
+`node pruebas/catalogo.js` imprime el resultado de cada función con tres casos: un servicio del primer nivel (Rabia), uno del nivel más profundo (Gata, Dermatología) y uno inexistente (Peluquería). Cada línea lleva al lado, en un comentario, el resultado esperado. También prueba la categoría vacía, el retorno temprano (un servicio repetido en dos ramas: debe devolver el de la primera y no seguir) y que la versión con el descuento repetido da 631.800 y no 702.000.
