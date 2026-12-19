@@ -7,6 +7,7 @@ console.log("Caso 1: vacía + final");
 console.log("cabeza:", lista1.cabeza.dato);   // A
 console.log("cola:", lista1.cola.dato);        // A
 console.log("tamanio:", lista1.tamanio);       // 1
+console.log("contenido:", lista1.aArreglo());
 
 // Caso 2: lista vacía + agregarAlInicio
 const lista2 = new ListaEnlazada();
@@ -15,6 +16,7 @@ console.log("Caso 2: vacía + inicio");
 console.log("cabeza:", lista2.cabeza.dato);   // A
 console.log("cola:", lista2.cola.dato);        // A
 console.log("tamanio:", lista2.tamanio);       // 1
+console.log("contenido:", lista2.aArreglo());
 
 // Caso 3: un nodo + agregarAlInicio
 const lista3 = new ListaEnlazada();
@@ -24,6 +26,7 @@ console.log("Caso 3: 1 nodo + inicio");
 console.log("cabeza:", lista3.cabeza.dato);   // B
 console.log("cola:", lista3.cola.dato);        // A (no cambió)
 console.log("tamanio:", lista3.tamanio);       // 2
+console.log("contenido:", lista3.aArreglo());
 
 // Caso 4: un nodo + agregarAlFinal
 const lista4 = new ListaEnlazada();
@@ -33,6 +36,7 @@ console.log("Caso 4: 1 nodo + final");
 console.log("cabeza:", lista4.cabeza.dato);   // A (no cambió)
 console.log("cola:", lista4.cola.dato);        // B
 console.log("tamanio:", lista4.tamanio);       // 2
+console.log("contenido:", lista4.aArreglo());
 
 // Caso 5: varios nodos + agregarAlInicio
 const lista5 = new ListaEnlazada();
@@ -101,6 +105,7 @@ console.log("Caso 10: eliminar la cola");
 console.log("devuelve:", r10);                // C
 console.log("cabeza:", lista10.cabeza.dato);  // A (no cambió)
 console.log("cola:", lista10.cola.dato);      // B (cola se movió)
+console.log("cola.siguiente:", lista10.cola.siguiente);
 console.log("tamanio:", lista10.tamanio);     // 2
 console.log("contenido:", lista10.aArreglo());// [ 'A', 'B' ]
 

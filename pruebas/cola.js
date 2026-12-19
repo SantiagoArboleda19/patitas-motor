@@ -14,7 +14,7 @@ const cola = new Cola();
 console.log("Paso 1: cola vacía");
 console.log("estaVacia:", cola.estaVacia());     // true
 console.log("verFrente:", cola.verFrente());     // null
-console.log("cantidad:", cola.cantidad);         // 0
+console.log("cantidad:", cola.tamanio());         // 0
 
 // Paso 2: encolar los cinco turnos, mostrando cómo cambian frente y final
 console.log("\nPaso 2: encolar cinco turnos");
@@ -23,13 +23,13 @@ for (const t of turnos) {
   console.log("encolé a", t.mascota,
     "| frente:", cola.frente.dato.mascota,       // siempre Lola
     "| final:", cola.final.dato.mascota,         // va cambiando
-    "| cantidad:", cola.cantidad);               // 1, 2, 3, 4, 5
+    "| cantidad:", cola.tamanio());               // 1, 2, 3, 4, 5
 }
 
 // Paso 3: verFrente no saca a nadie
 console.log("\nPaso 3: verFrente");
 console.log("verFrente:", cola.verFrente().mascota);  // Lola
-console.log("cantidad:", cola.cantidad);              // 5 (no cambió)
+console.log("cantidad:", cola.tamanio());              // 5 (no cambió)
 
 // Paso 4: desencolar una vez
 console.log("\nPaso 4: desencolar una vez");
@@ -37,7 +37,7 @@ const atendido = cola.desencolar();
 console.log("atendido:", atendido.mascota);            // Lola
 console.log("frente:", cola.frente.dato.mascota);      // Toby
 console.log("final:", cola.final.dato.mascota);        // Luna (no cambió)
-console.log("cantidad:", cola.cantidad);               // 4
+console.log("cantidad:", cola.tamanio());               // 4
 
 // Paso 5: desencolar el resto, debe salir en orden de llegada
 console.log("\nPaso 5: desencolar hasta vaciar");
@@ -52,7 +52,7 @@ console.log("\nPaso 6: cola vacía otra vez");
 console.log("estaVacia:", cola.estaVacia());     // true
 console.log("frente:", cola.frente);              // null
 console.log("final:", cola.final);                // null  (si sale un nodo, falta final = null en desencolar)
-console.log("cantidad:", cola.cantidad);          // 0
+console.log("cantidad:", cola.tamanio());          // 0
 console.log("desencolar en vacía:", cola.desencolar());  // null
 
 const cola1 = new Cola()

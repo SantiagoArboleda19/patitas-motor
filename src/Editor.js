@@ -71,19 +71,6 @@ class Editor {
     }
 }
 
-const editor = new Editor();
-
-console.log(editor.pilaDeshacer);
-console.log(editor.pilaRehacer);
-
-for (const atencion of atenciones) {
-    editor.agregar(atencion.mascota, atencion)
-}
-
-console.log(editor.pilaDeshacer);
-console.log(editor.pilaRehacer);
-console.log("===================");
-
 function mostrarEditor() {
     for (const [mascota, atencion] of editor.registro.historiales) {
         console.log(`===== ${mascota} =====`);
@@ -95,23 +82,4 @@ function mostrarEditor() {
     }
 }
 
-console.log(editor.eliminar("Lola", (a) => a.motivo === "Vacunación anual" ));
-
-mostrarEditor();
-console.log("===================");
-
-console.log(editor.registro.historiales);
-console.log("===================");
-editor.deshacer();
-console.log("===================");
-console.log(editor.registro.historiales);
-
-console.log("===================")
-console.log(editor.pilaDeshacer);
-console.log(editor.pilaRehacer);
-
-console.log("===================");
-editor.agregar(atenciones[2].mascota, atenciones[2]);
-
-console.log(editor.pilaDeshacer);
-console.log(editor.pilaRehacer);
+module.exports = { Editor }

@@ -11,7 +11,7 @@ class Recepcion {
         else this.generales.encolar(turno); 
     }
 
-    llamarAlSiguiente(){
+    llamarSiguiente(){
         if(this.urgencias.tamanio() > 0) return this.urgencias.desencolar()
         return this.generales.desencolar()
     }

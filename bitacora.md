@@ -4,7 +4,7 @@
 
 Los tres nodos de Lola, enlazados en orden cronológico:
 
-```
+```text
 cabeza
   │
   ▼
@@ -28,7 +28,7 @@ Se asigna `null` al `siguiente` del primer nodo:
 cabeza.siguiente = null;
 ```
 
-```
+```text
 cabeza
   │
   ▼
@@ -61,8 +61,7 @@ automáticamente (recolector de basura).
 Conclusión: en una lista enlazada, cada flecha es el único camino hacia lo que
 viene después. Perder un enlace significa perder todo lo que estaba detrás.
 
-MINIRETO2 SEMANA2--------------------------------------------------
-## Referencias que cambian al agregar
+## MINIRETO2 - Referencias que cambian al agregar
 
 En todos los casos `tamanio` aumenta en 1.
 
@@ -70,7 +69,7 @@ En todos los casos `tamanio` aumenta en 1.
 
 Es igual en ambos métodos: el nodo nuevo es a la vez el primero y el último.
 
-```
+```text
 Antes:   cabeza → null     cola → null
 Después: cabeza → [A | null]
          cola   → [A | null]     (misma caja)
@@ -80,7 +79,7 @@ Cambian: `cabeza` y `cola`.
 
 ### 2. Lista con un nodo [A]: agregarAlInicio(B)
 
-```
+```text
 Antes:   cabeza → [A | null]
          cola   → [A | null]
 
@@ -95,7 +94,7 @@ Cambian: `nuevo.siguiente` y `cabeza`. No cambia: `cola`.
 
 ### 3. Lista con un nodo [A]: agregarAlFinal(B)
 
-```
+```textR
 Antes:   cabeza → [A | null]
          cola   → [A | null]
 
@@ -110,7 +109,7 @@ Cambian: `A.siguiente` y `cola`. No cambia: `cabeza`.
 
 ### 4. Lista con varios nodos [A, B, C]: agregarAlInicio(X)
 
-```
+```text
 Antes:   cabeza → [A] → [B] → [C | null]
                                 ↑ cola
 
@@ -122,7 +121,7 @@ Cambian: `X.siguiente` y `cabeza`. Los nodos A, B y C no se tocan.
 
 ### 5. Lista con varios nodos [A, B, C]: agregarAlFinal(X)
 
-```
+```text
 Antes:   cabeza → [A] → [B] → [C | null]
                                 ↑ cola
 
@@ -148,12 +147,20 @@ sin importar cuántos nodos haya.
 | Varios, al inicio     | sí            | no          | n → n+1 |
 | Varios, al final      | no            | sí          | n → n+1 |
 
-MINIRETO3 SEMANA2 -------------------------------------------------------------
-## Eliminar: los tres casos
+### Complejidad de recorrer y consultar
+
+| Método              | Complejidad | Por qué                                                                      |
+|---------------------|-------------|------------------------------------------------------------------------------|
+| `recorrer(callback)`| O(n)        | Visita cada nodo una vez, desde `cabeza` hasta llegar a `null`.              |
+| `aArreglo()`        | O(n)        | Recorre todos los nodos y hace un `push` por cada uno.                       |
+| `estaVacia()`       | O(1)        | Solo compara `cabeza === null`, sin recorrer.                                |
+| `obtenerTamanio()`  | O(1)        | Devuelve el contador `tamanio`, que se actualiza en cada inserción.          |
+
+## MINIRETO3 - Eliminar: los tres casos
 
 Lista de partida en los tres casos:
 
-```
+```text
 cabeza → [A] → [B] → [C | null]
                         ↑ cola
 ```
@@ -249,8 +256,10 @@ n = cantidad de nodos de la lista.
 | Eliminar en una lista vacía    | O(1)        | `cabeza` es `null`: no hay nada que buscar, retorna `null` de inmediato. |
 | Eliminar el único nodo         | O(1)        | La `cabeza` cumple la condición; solo se ajustan `cabeza` y `cola`.      |
 | Eliminar la cabeza             | O(1)        | Se llega directo con `cabeza`; solo se mueve `cabeza = cabeza.siguiente`.|
+| Eliminar un nodo intermedio    | O(n)        | Hay que recorrer la lista hasta encontrar al nodo anterior; luego `anterior.siguiente` salta al nodo eliminado. |
 | Eliminar la cola               | O(n)        | Hay que recorrer la lista para encontrar el nodo anterior (ver abajo).   |
 | Eliminar algo que no existe    | O(n)        | Se recorre toda la lista y al final no se encuentra nada.                |
+| Buscar (`buscar(condicion)`)   | O(n)        | En el peor caso (el dato es el último o no existe) revisa todos los nodos. |
 | Insertar después de la cola    | O(n) o O(1) | Con `insertarDespuesDe(condicion, dato)` es O(n), porque recorre la lista buscando el nodo que cumple. Si ya se sabe que es la cola, se usa `agregarAlFinal`, que es O(1) gracias a `cola`. |
 
 ## ¿Por qué eliminar la cola requiere recorrer la lista?
@@ -540,3 +549,27 @@ También se probó que `deshacer()` y `rehacer()` con ambas pilas vacías devuel
 | `eliminar` | Volver a ponerla después de la atención que tenía antes (o al inicio si era la primera) | Eliminarla de nuevo |
 
 Por eso la acción de `eliminar` guarda la atención borrada y la que estaba antes que ella.
+
+### ¿Por qué la `Pila` se construyó con nodos?
+
+Se eligió una lista de nodos (reutilizando `Nodo`) en vez de un arreglo, por estas razones:
+
+- **Solo se trabaja en un extremo.** Una pila agrega y quita siempre por el mismo lado (el `tope`), así que basta una referencia: `apilar` hace `nuevo.siguiente = tope` y `tope = nuevo`; `desapilar` hace `tope = tope.siguiente`.
+- **Costo constante garantizado.** Con nodos nunca hay que redimensionar ni copiar elementos. Con un arreglo, `push` y `pop` también son O(1), pero `push` es O(1) amortizado: de vez en cuando el arreglo debe crecer y copiarse.
+- **Reutiliza lo que ya existe.** `Nodo` ya estaba hecho y probado, igual que en la `Cola`.
+- **Es la misma idea del LIFO.** El último nodo apilado es el primero al que se llega, sin recorrer nada.
+
+El arreglo habría servido igual (con `push` y `pop`, nunca `shift` ni `unshift`), pero los nodos dan O(1) real, sin el "amortizado".
+
+### Complejidad de las operaciones de `Pila`
+
+| Método         | Complejidad | Por qué                                                                |
+|----------------|-------------|------------------------------------------------------------------------|
+| `apilar(dato)` | O(1)        | Crea un nodo y mueve `tope`; no recorre la pila.                       |
+| `desapilar()`  | O(1)        | Mueve `tope` al siguiente nodo y devuelve el dato; sin ciclos.         |
+| `verTope()`    | O(1)        | Solo lee `tope.dato`.                                                  |
+| `estaVacia()`  | O(1)        | Compara el contador `cantidad` con 0.                                  |
+| `tamanio()`    | O(1)        | Devuelve el contador `cantidad`, que se actualiza al apilar y desapilar.|
+| `vaciar()`     | O(1)        | Pone `tope = null` y `cantidad = 0`; el resto lo libera JavaScript.    |
+
+Ninguna operación tiene ciclos ni recorre nodos, por eso todas son O(1), sin importar cuántas acciones haya en la pila.
