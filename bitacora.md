@@ -796,12 +796,12 @@ Resultado medido con Node v26.13.0 (el límite exacto depende de la versión de 
 | 8.000 | 8000 |
 | 10.000 | 10000 |
 | 12.000 | 12000 |
-| 15.000 | 15000 |
+| 15.000 | 15000 o `RangeError: Maximum call stack size exceeded` (cambia entre ejecuciones) |
 | 20.000 | `RangeError: Maximum call stack size exceeded` |
 | 50.000 | `RangeError: Maximum call stack size exceeded` |
 | **100.000** | **`RangeError: Maximum call stack size exceeded`** |
 
-El límite está entre 15.000 y 20.000 llamadas anidadas en la última ejecución. **No es un número fijo:** en una ejecución anterior, con el mismo código, `tamanioRecursivo()` ya falló con 15.000. Depende de la versión de Node, de la máquina y de cómo optimiza el motor el código en cada ejecución. Lo que no cambia es que con 100.000 atenciones siempre falla. La lista se puede crear sin problema (los nodos viven en el montón), pero recorrerla con recursión no cabe en la pila.
+El límite está entre 12.000 y 20.000 llamadas anidadas. **No es un número fijo:** con el mismo código, en unas ejecuciones `tamanioRecursivo()` aguanta 15.000 y en otras ya falla con esa cantidad. Depende de la versión de Node, de la máquina y de cómo optimiza el motor el código en cada ejecución. Lo que no cambia es que con 100.000 atenciones siempre falla. La lista se puede crear sin problema (los nodos viven en el montón), pero recorrerla con recursión no cabe en la pila.
 
 La versión iterativa sí funciona con 100.000: `obtenerTamanio()` devuelve 100000 y el costo total con un ciclo da 100.000.000 (cada atención de prueba cuesta 1.000). Un ciclo `while` reutiliza las mismas variables y no acumula marcos.
 
@@ -837,3 +837,92 @@ En tiempo, las dos versiones son iguales (cada nodo se visita una vez). La difer
 ### Cómo ejecutarlo
 
 `node pruebas/recursivo.js` muestra la comparación entre las versiones, el historial al revés de las tres mascotas y la prueba de desbordamiento.
+
+## MINIRETO 12 - Patitas v1.0: lanzamiento
+
+### Organización final del proyecto
+
+En v1.0 el código de `src/` se separó en dos carpetas: `estructuras/` (las estructuras de datos genéricas, que no saben nada de veterinarias) y `dominio/` (lo específico de Patitas, que usa esas estructuras).
+
+```text
+patitas-motor/
+├── demo.js                    # Demostración completa con un solo comando
+├── src/
+│   ├── estructuras/
+│   │   ├── Nodo.js
+│   │   ├── ListaEnlazada.js
+│   │   ├── Cola.js
+│   │   └── Pila.js
+│   └── dominio/
+│       ├── RegistroClinico.js
+│       ├── Recepcion.js
+│       ├── Editor.js
+│       ├── catalogo.js
+│       ├── reporte.js
+│       └── simulacion.js
+├── pruebas/
+│   ├── todo.js                # Todas las estructuras, con OK o FALLA
+│   └── (una prueba por MiniReto: nodos, lista, cola, editor, catalogo, recursivo)
+├── bitacora.md
+└── README.md
+```
+
+**Nota sobre las secciones anteriores de esta bitácora:** fueron escritas cuando todos los archivos estaban juntos en `src/`. Un archivo como `src/Cola.js` ahora está en `src/estructuras/Cola.js`, y `src/simulacion.js` en `src/dominio/simulacion.js`. El contenido y los resultados no cambiaron.
+
+La regla de dependencias es de un solo sentido: `dominio/` usa a `estructuras/`, y `estructuras/` no usa a `dominio/`. Por eso `Nodo`, `ListaEnlazada`, `Cola` y `Pila` se podrían reutilizar en otro proyecto sin tocarlos.
+
+### Resumen de los 12 MiniRetos
+
+| # | Qué se construyó | Estructura o técnica elegida | Por qué |
+| ---: | --- | --- | --- |
+| 1 | La pieza mínima del historial | `Nodo` (`dato` y `siguiente`) enlazado a mano | Cada atención apunta a la siguiente, como en la carpeta de papel. Perder un enlace pierde todo lo que hay detrás. |
+| 2 | El historial como lista | `ListaEnlazada` con `cabeza`, `cola` y `tamanio` | Agregar al inicio y al final sin recorrer: O(1). |
+| 3 | Corregir el historial | `buscar`, `insertarDespuesDe` y `eliminar` con nodo anterior y actual | Cubrir los casos borde (cabeza, cola, lista vacía) sin romper la cadena. |
+| 4 | Patitas v0.1 | `RegistroClinico`: un `Map` de nombre de mascota a `ListaEnlazada` | Acceso directo a cada mascota y su historial en orden cronológico. La lista gana frente al arreglo al agregar o quitar en los extremos. |
+| 5 | La sala de espera | `Cola` (FIFO) con nodos | Quien llega primero se atiende primero. `desencolar` es O(1), mientras que `shift` de un arreglo es O(n): unos 12 segundos con 100.000 turnos. |
+| 6 | Urgencias primero | `Recepcion` con dos `Cola` (urgencias y generales) y una simulación por eventos | La prioridad se logra eligiendo de qué cola se llama, sin reordenar nada. |
+| 7 | Deshacer y rehacer | `Pila` (LIFO) y `Editor` con dos pilas | La última acción es la primera en deshacerse; una acción nueva vacía la pila de rehacer. |
+| 8 | Patitas v0.2 | Integración: `Recepcion`, `Editor` y `RegistroClinico` en una simulación | Un error (Luna registrada en Max) se detecta con `buscar` y se corrige con `deshacer`. |
+| 9 | El catálogo de servicios | Árbol de categorías con recursión | Las categorías contienen categorías de la misma forma, y no se sabe cuántos niveles hay. El caso base es implícito. |
+| 10 | Rutas y paquetes | Búsqueda recursiva con retorno temprano; `sumaServicios` auxiliar y `precioPaquete` principal | Separar la suma recursiva del descuento evita aplicarlo varias veces (631.800 en vez de 702.000). |
+| 11 | El historial, de forma recursiva | Versiones recursivas de la lista, comparadas con las iterativas | La recursión usa memoria O(n) en la pila de llamadas y se desborda con listas largas. Se mantienen los ciclos, salvo en `imprimirAlReves`. |
+| 12 | Patitas v1.0 | Organización en `estructuras/` y `dominio/`, `demo.js`, `pruebas/todo.js` y documentación | Un solo comando muestra todo el motor y otro lo verifica. |
+
+### Qué estructura se eligió para cada problema
+
+| Problema | Estructura elegida | Por qué esa y no otra |
+| --- | --- | --- |
+| Guardar las atenciones de una mascota en orden | `ListaEnlazada` | Se agrega por los extremos en O(1) y no hay que correr elementos como en un arreglo. |
+| Encontrar el historial de una mascota por su nombre | `Map` hacia una `ListaEnlazada` | Buscar por clave es directo. Recorrer una lista para encontrar una mascota sería O(n). |
+| Atender en el orden de llegada | `Cola` | Es exactamente FIFO: `encolar` al final y `desencolar` del frente, los dos en O(1). |
+| Atender primero las urgencias | Dos `Cola` | Cada tipo conserva su orden de llegada, y basta mirar primero la cola de urgencias. |
+| Deshacer y rehacer errores | Dos `Pila` | Lo último que se hizo es lo primero que se deshace: LIFO. |
+| Catálogo con categorías dentro de categorías | Objetos anidados y recursión | La forma se repite en cada nivel y la profundidad no es fija. Un ciclo con niveles fijos no alcanzaría. |
+| Invertir un historial sin usar otra estructura | Recursión (`imprimirAlReves`) | La pila de llamadas guarda los nodos pendientes y los imprime al volver. |
+| Contar, sumar o buscar en un historial | Ciclos (versión iterativa) | Misma complejidad de tiempo que la recursión, pero memoria O(1) y sin riesgo de `RangeError`. |
+
+### Historial de commits
+
+Hay un commit por cada MiniReto, más uno de revisión de los MiniRetos 1 al 7.
+
+| MiniReto | Commit |
+| ---: | --- |
+| 1 | `22632` Build first linked list node and clinical history |
+| 2 | `2339a` Implement linked list with head and tail |
+| 3 | `483ba` Add search, insertion, and deletion operations |
+| 4 | `015d9` Release clinical registry v0.1 |
+| 5 | `fc675` Implement FIFO queue with nodes |
+| 6 | `8c862` Implement priority queue reception simulation |
+| 7 | `8f30e` Add undo and redo with two stacks |
+| Revisión 1 al 7 | `491ce` Review and polish minireto 1-7 deliverables |
+| 8 | `ab5c0` Integrate reception simulation as v0.2 |
+| 9 | `30a76` Add recursive service catalog functions |
+| 10 | `cf373` Add recursive search, paths and package pricing |
+| 11 | `157a5` Add recursive list operations and stack overflow test |
+| 12 | commit de lanzamiento v1.0 |
+
+### Cómo se verifica la versión v1.0
+
+1. `node demo.js` muestra las cinco secciones sin errores: catálogo, simulación con urgencias, corrección con deshacer y rehacer, historiales finales y búsqueda de un servicio con su ruta y precio de paquete.
+2. `node pruebas/todo.js` muestra `OK` en cada verificación y termina con `TODAS LAS PRUEBAS OK`. Cada estructura tiene al menos un caso normal y un caso borde.
+3. Se clona el repositorio en una carpeta nueva y se repiten los dos comandos, para comprobar que no depende de archivos que solo existen en la carpeta de trabajo.

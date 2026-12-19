@@ -1,4 +1,4 @@
-const { Nodo } = require('../src/Nodo');
+const { Nodo } = require('../src/estructuras/Nodo');
 
 // Atenciones de Lola, gata de 4 años
 const vacunacion = { fecha: "02/02", motivo: "Vacunación", veterinario: "Dra. Ríos", costo: 85000 };

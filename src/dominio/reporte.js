@@ -38,5 +38,5 @@ if (require.main === module) {
     mostrarReporte();
 }
 
-module.exports = { atenciones };
+module.exports = { atenciones, mostrarReporte };
 

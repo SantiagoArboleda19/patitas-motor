@@ -79,6 +79,10 @@ function registrarEnHistorial(editor, destino, turno, horaAtencion) {
   });
 }
 
+const promedio = (lista) =>
+  lista.length ? lista.reduce((a, b) => a + b, 0) / lista.length : 0;
+
+// Simula la mañana. No imprime nada: devuelve los resultados para mostrarlos después.
 function simulacionRecepcion(llegadas) {
   const recepcion = new Recepcion();
   const editor = new Editor();
@@ -86,6 +90,7 @@ function simulacionRecepcion(llegadas) {
   let siguienteLlegada = 0;
   const atendidos = [];
   const esperas = { Urgencia: [], General: [] };
+  const eventos = []; // mensajes de la corrección con deshacer
 
   while (siguienteLlegada < llegadas.length || !recepcion.estaVacia()) {
     while (
@@ -118,14 +123,14 @@ function simulacionRecepcion(llegadas) {
           .get(ERROR_SIMULADO.registradaEn)
           .buscar((a) => a.mascota !== ERROR_SIMULADO.registradaEn);
         if (intruso) {
-          console.log(
+          eventos.push(
             "Error detectado: la atención de " + intruso.mascota +
             " quedó en el historial de " + ERROR_SIMULADO.registradaEn + ". Se deshace.",
           );
           // 3) Corrección con deshacer y registro correcto
           editor.deshacer();
           registrarEnHistorial(editor, mascota.mascota, mascota, horaAtencion);
-          console.log("Corregido: ahora está en el historial de " + mascota.mascota + ".\n");
+          eventos.push("Corregido: ahora está en el historial de " + mascota.mascota + ".");
         }
       } else {
         registrarEnHistorial(editor, mascota.mascota, mascota, horaAtencion);
@@ -133,23 +138,18 @@ function simulacionRecepcion(llegadas) {
     } else reloj++;
   }
 
-  const promedio = (lista) =>
-    lista.length ? lista.reduce((a, b) => a + b, 0) / lista.length : 0;
+  return { atendidos, esperas, editor, recepcion, eventos };
+}
 
-  console.log("===== Reporte de atención =====");
-  console.table(atendidos);
-  console.log(
-    "Promedio urgencias:",
-    promedio(esperas.Urgencia).toFixed(2),
-    "min",
-  );
-  console.log(
-    "Promedio generales:",
-    promedio(esperas.General).toFixed(2),
-    "min",
-  );
+// Tabla de atención y promedios de espera
+function mostrarEsperas(resultado) {
+  console.table(resultado.atendidos);
+  console.log("Promedio urgencias:", promedio(resultado.esperas.Urgencia).toFixed(2), "min");
+  console.log("Promedio generales:", promedio(resultado.esperas.General).toFixed(2), "min");
+}
 
-  console.log("\n===== Historial actualizado =====");
+// Historial de cada mascota registrada en el editor
+function mostrarHistoriales(editor, totalEsperado) {
   let totalRegistradas = 0;
   for (const [nombre, historial] of editor.registro.historiales) {
     console.log("== " + nombre + " ==");
@@ -158,13 +158,26 @@ function simulacionRecepcion(llegadas) {
     });
     totalRegistradas += historial.tamanio;
   }
-  console.log("Atenciones registradas:", totalRegistradas, "de", llegadas.length);
+  console.log("Atenciones registradas:", totalRegistradas, "de", totalEsperado);
+}
+
+module.exports = { llegadas, simulacionRecepcion, mostrarEsperas, mostrarHistoriales };
+
+// Con "node src/dominio/simulacion.js" se muestra la mañana completa
+if (require.main === module) {
+  const resultado = simulacionRecepcion(llegadas);
+
+  for (const mensaje of resultado.eventos) {
+    console.log(mensaje);
+  }
+
+  console.log("\n===== Reporte de atención =====");
+  mostrarEsperas(resultado);
+
+  console.log("\n===== Historial actualizado =====");
+  mostrarHistoriales(resultado.editor, llegadas.length);
 
   // Validación de seguridad: la sala quedó vacía y se intenta llamar al siguiente
   console.log("\nLlamar al siguiente con la sala vacía:");
-  recepcion.llamarSiguiente();
-
-  return atendidos;
+  resultado.recepcion.llamarSiguiente();
 }
-
-simulacionRecepcion(llegadas);

@@ -1,4 +1,4 @@
-const { ListaEnlazada } = require('../src/ListaEnlazada');
+const { ListaEnlazada } = require('../src/estructuras/ListaEnlazada');
 
 // Caso 1: lista vacía + agregarAlFinal
 const lista1 = new ListaEnlazada();

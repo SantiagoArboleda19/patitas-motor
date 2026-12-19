@@ -1,6 +1,6 @@
 const assert = require('node:assert');
-const { Pila } = require('../src/Pila');
-const { Editor } = require('../src/Editor');
+const { Pila } = require('../src/estructuras/Pila');
+const { Editor } = require('../src/dominio/Editor');
 
 // ---------- Pila (LIFO) ----------
 const pila = new Pila();

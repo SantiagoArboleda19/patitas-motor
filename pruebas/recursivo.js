@@ -1,6 +1,6 @@
-const { RegistroClinico } = require('../src/RegistroClinico');
-const { ListaEnlazada } = require('../src/ListaEnlazada');
-const { atenciones } = require('../src/reporte');
+const { RegistroClinico } = require('../src/dominio/RegistroClinico');
+const { ListaEnlazada } = require('../src/estructuras/ListaEnlazada');
+const { atenciones } = require('../src/dominio/reporte');
 
 // Historiales de Lola, Toby y Mía
 const registro = new RegistroClinico();
